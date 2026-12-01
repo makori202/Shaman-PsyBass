@@ -1,0 +1,27 @@
+name: Build PsyBass (Windows + macOS)
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure Windows
+        if: runner.os == 'Windows'
+        run: cmake -S . -B build -A x64
+      - name: Configure macOS
+        if: runner.os == 'macOS'
+        run: cmake -S . -B build -DCMAKE_OSX_ARCHITECTURES="x86_64;arm64"
+      - name: Build
+        run: cmake --build build --config Release -j 4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PsyBass-${{ runner.os }}-VST3
+          path: build/**/VST3/*.vst3
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'macOS'
+        with:
+          name: PsyBass-macOS-AU
+          path: build/**/AU/*.component
